@@ -1,0 +1,180 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// DataStore 1: Data Nasabah (Proses 1.0)
+model Nasabah {
+  id        String      @id @default(uuid())
+  nama      String      
+  nik       String      @unique
+  telepon   String      
+  email     String?     @unique
+  rekening  Rekening[]
+  user      User?
+  kontak    KontakLog[]
+  createdAt DateTime    @default(now())
+}
+
+// DataStore 2: Data Rekening (Proses 2.0)
+model Rekening {
+  noRekening String      @id
+  nasabahId  String
+  nasabah    Nasabah     @relation(fields: [nasabahId], references: [id], onDelete: Cascade)
+  saldo      Float       @default(0.0)
+  saldoDitahan Float     @default(0.0)
+  status     String      @default("AKTIF")
+  transaksi  Transaksi[]
+  accountClaim AccountClaim?
+}
+
+// DataStore 3: Data Transaksi & Audit Trail (Proses 2.0 & 3.0)
+model Transaksi {
+  id             String   @id @default(uuid())
+  noRekening     String
+  rekening       Rekening @relation(fields: [noRekening], references: [noRekening])
+  jenis          String   // SETOR, TARIK, TRANSFER
+  nominal        Float
+  tujuanTransfer String?  // Nomor rekening tujuan (jika transfer)
+  waktu          DateTime @default(now())
+  status         String   @default("SUKSES")
+  mencurigakan   Boolean  @default(false)
+  alasanMencurigakan String?
+  laporanItems   LaporanItem[]
+  kontak         KontakLog[]
+}
+
+model User {
+  id           String       @id @default(uuid())
+  username     String       @unique
+  email        String       @unique
+  passwordHash String
+  role         String
+  pinHash      String?
+  pinUpdatedAt DateTime?
+  pinFailedAttempts Int @default(0)
+  pinLockedUntil DateTime?
+  nasabahId    String?      @unique
+  nasabah      Nasabah?     @relation(fields: [nasabahId], references: [id], onDelete: SetNull)
+  sessions     Session[]
+  pinChallenge PinChallenge?
+  passwordResetChallenge PasswordResetChallenge?
+  laporan      Laporan[]    @relation("LaporanManager")
+  notifikasi   Notifikasi[]
+  kontak       KontakLog[]
+  createdAt    DateTime     @default(now())
+}
+
+model Session {
+  id        String   @id @default(uuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}
+
+model AccountClaim {
+  noRekening String   @id
+  codeHash   String
+  attempts   Int      @default(0)
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  rekening   Rekening @relation(fields: [noRekening], references: [noRekening], onDelete: Cascade)
+
+  @@index([expiresAt])
+}
+
+model PinChallenge {
+  userId     String   @id
+  codeHash   String
+  attempts   Int      @default(0)
+  verifiedAt DateTime?
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+}
+
+model PasswordResetChallenge {
+  userId     String   @id
+  codeHash   String
+  attempts   Int      @default(0)
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+}
+
+model Laporan {
+  id             String        @id @default(uuid())
+  target         String
+  status         String        @default("DIAJUKAN")
+  dibuatOleh     String
+  ringkasanJson  String
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  manager        User          @relation("LaporanManager", fields: [dibuatOleh], references: [id])
+  items          LaporanItem[]
+  notifikasi     Notifikasi[]
+
+  @@index([status, createdAt])
+}
+
+model LaporanItem {
+  id                   String   @id @default(uuid())
+  laporanId            String
+  transaksiId          String
+  status               String   @default("MENUNGGU")
+  catatanAdmin         String?
+  penjelasanManajer    String?
+  updatedAt            DateTime @updatedAt
+  laporan              Laporan  @relation(fields: [laporanId], references: [id], onDelete: Cascade)
+  transaksi            Transaksi @relation(fields: [transaksiId], references: [id], onDelete: Cascade)
+
+  @@unique([laporanId, transaksiId])
+  @@index([laporanId, status])
+}
+
+model Notifikasi {
+  id             String    @id @default(uuid())
+  userId         String?
+  rolePenerima   String
+  pesan          String
+  laporanId      String?
+  dibacaAt       DateTime?
+  createdAt      DateTime  @default(now())
+  user           User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  laporan        Laporan?  @relation(fields: [laporanId], references: [id], onDelete: Cascade)
+
+  @@index([rolePenerima, dibacaAt, createdAt])
+}
+
+model KontakLog {
+  id          String    @id @default(uuid())
+  nasabahId   String
+  managerId   String
+  transaksiId String?
+  emailSentAt DateTime?
+  callDueAt   DateTime?
+  calledAt    DateTime?
+  createdAt   DateTime  @default(now())
+  nasabah     Nasabah   @relation(fields: [nasabahId], references: [id], onDelete: Cascade)
+  manager     User      @relation(fields: [managerId], references: [id])
+  transaksi   Transaksi? @relation(fields: [transaksiId], references: [id], onDelete: SetNull)
+
+  @@index([callDueAt, calledAt])
+}

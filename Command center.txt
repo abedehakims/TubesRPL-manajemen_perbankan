@@ -1,0 +1,57 @@
+Login DanaAlir :
+1. Manager :
+	- username : donggeuran
+	- email : alessahelena456@gmail.com
+	- password : Wooyooman12!
+	(Supaya cookie browser dapat menyimpan 2 role, buka 2 tab untuk manajer dan administrator)
+2. Mobile / Nasabah :
+	(3 Akun untuk testing)
+	1. Nama lengkap : Amir Majid
+	   - NIK : 1608052103640015
+	   - No. Telp : 081982008800
+	   - email : doangtumbal56@gmail.com
+	   - setoran awal : 500.000
+	   - username : amirmajid@mobilensbh-danaalir
+	   - password : amirMajidGanteng098
+	   - PIN : 191105
+	2. Nama lengkap : Sunarto Pangestu <website>
+	   - NIK : 3329170507820001
+	   - No. Telp : 088992303277
+	   - email : sunartopangestu@jourrapide.com
+	   - setoran awal : 1.000.000
+	   - username : sunartopangestu@mobilensbh-danaalir
+	   - password : PakdeNarto921
+	   - PIN : 734802
+	3. Nama lengkap : Gabriella Sutisna <mobile>
+	   - NIK : 3603235303430013
+	   - No. Telp : 081734715143
+	   - email : gabriellasutisna@dayrep.com
+	   - setoran awal : 10.000
+	   - username : gabriellasutisna@mobilensbh-danaalir
+	   - password : GabriellaBear8492
+	   - PIN : 564369
+	4. (1 Akun Buat demo presentasi)
+	Nama lengkap : Syarif Sugiarto <mobile>
+	   - NIK : 5371010506850009
+	   - No. Telp : 089691619614
+	   - email : SyarifSugiarto@armyspy.com
+	   - setoran awal : 500.000
+	   - username : syarifsugiarto@mobilensbh-danaalir
+	   - password : Sugiartocrazykiller0011
+	   - PIN : 832492
+3. Administrator :
+	- username : otacon
+	- email : karyaraka42@gmail.com
+	- password : keptYouWaiting64?
+
+Untuk Expo Go di ponsel fisik:
+1. Jalankan ipconfig di komputer. Cari alamat IPv4 pada adapter Wi-Fi, misalnya 192.168.(IP).(IP)
+2. Buat atau edit mobile-manajemen-perbankan/danaalir-mobile/.env:
+EXPO_PUBLIC_API_URL=http://192.168.(IP).(IP):3000
+3. Jalankan server web agar bisa diakses ponsel:
+cd "D:\Projek Coding\Project Manajemen Perbankan RPL\web-manajemen-perbankan"
+npm run dev -- --hostname 0.0.0.0
+4. Pastikan ponsel dan komputer memakai Wi-Fi yang sama. Izinkan Node.js melewati Windows Firewall pada jaringan privat.
+5. Di terminal lain, mulai ulang Expo:
+cd "D:\Projek Coding\Project Manajemen Perbankan RPL\mobile-manajemen-perbankan\danaalir-mobile"
+npx expo start -c

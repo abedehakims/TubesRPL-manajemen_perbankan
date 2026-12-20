@@ -1,0 +1,120 @@
+Prosedur Pengetesan Program
+
+Tahap persiapan perangkat :
+- Program sudah lengkap (100%), backend/database uji aktif, dan server aplikasi dapat dinyalakan via desktop serta browser/link di laptop dan PC atau emulator responsive view.
+- Akun uji sudah siap (Nasabah, Staf Operasional, Manajemen, Administrator), saldo awal, nomor rekening sumber/tujuan (aktif dan tidak aktif), serta PIN uji.
+- Mencatat semua ID Uji, Platform (Web/Mobile), Data Input, Hasil Ekspektasi, Hasil Aktual, Status (Pass/Fail), dan Bukti Screenshot/Log : 
+
+Tahap 1 ~ Prosedur Integration testing :
+	1. Identifikasi Titik integrasi utama :
+		1. UI (Website & mobile ) -> Controller / Service server (Pengiriman data form & PIN kredensial (OTP))
+		Hasil : Pengiriman data form sudha lancar dan valid, sempat mengalami kendala dikarenakan akun nasabah mobile tidak dapat terhubung ke akun rekening website,
+			Error dikarenakan terdapat import varible data yang belum lengkap di bagian autentikasi PIN kredensial, setelah ditambahkan sudah dapat login hingga lancar dan valid
+		2. Controller / Service server -> Database Rekening (D2) & Transaksi (D3) (pembacaan status/saldo, pembaruan saldo, dan penyimpanan riwayat ber-timestamp).
+		Hasil : Database rekening (D2) sudah muncul tercatat beserta Transaki (D3) di website manager, seluruh pembaruan saldo beserta transaksi aman beserta riwayat timestamp
+		3.Controller / Service server -> Gateway Interbank / Modul Risiko (4.0) (pengiriman instruksi transfer & penerusan data transaksi untuk pengawasan).
+		Hasil : Proses pengiriman data transaksi aman sampai ke tangan nasabah, Pengiriman instruksi transfer beserta Pelaporan aman mencapai pihak administrator OJK & BI, 
+			tetapi terdapat masalah, ketika website mencoba membuka di browser lain (biasanya di chrome, kali ini di Brave), mengalami error authenticator karena terdapat 2 aktivitas login
+			secara bersamaan meskipun berbeda role, Error dikarenakan cookie browser baru ditulis manual, sehingga Brave tidak menyimpannya, diganti dengan API cookie resmi dari Next.js
+			sehingga Brave dapat menyimpan cookie role login dengan benar.
+
+	2. Jalankan Skenario Integrasi :
+		1. Lakukan satu alur transaksi lengkap (misalnya Transfer Interbank atau Setor/Tarik Tunai) dari Web dan ulangi dari Mobile.
+		Hasil : Dari website sudah berhasil melakukan satu alur transaksi lengkap, begitu juga dengan mobile, dapat menampilkan semua audit transaksi lengkap di kedua platform
+		2. Periksa apakah data yang dikirim dari UI diterima utuh oleh controller, mengubah saldo di D2, menambah catatan baru di D3, dan tercatat/diteruskan ke Modul Risiko (4.0).
+		Hasil : Data berhasil dikirim 100% dari UI yang diterima dari contoller, mengubah saldo di D2 yang langsung dapat menampilkan saldo terakhir, catatan yang terekam di kedua platform dan
+		dapat diteruskan ke Modul Resiko untuk ditindak lanjuti jika terdapat transaksi mencurigakan.
+
+	3. Uji Skenario Gagal/Putus Integrasi:
+		1. Uji kondisi saat rekening tujuan tidak valid, saldo tidak mencukupi, atau respons gateway/modul gagal—pastikan tidak terjadi pemotongan saldo ganda atau pencatatan setengah matang.
+		Hasil : Rekening tujuan dipastikan valid karena bukan isi form, melainkan menu dropdown untuk memudahkan transaksi. Jika saldo tidak mencukupi, maka akan langsung ada notifikasi
+		"Saldo tersedia tidak mencukupi untuk transaksi ini.". Jika terdapat respons gateway / modul gagal yang membuat saldo tidak tercatat seperti error di integrasi utama, maka terminal code akan langsung memunculkan letak
+		kode error yang dimaksud dan mencari keberadaan bug yang mengakibatkan modul gagal menggunakan NextJS insight notificator.
+
+	4. Catat Hasil Integrasi: Dokumentasikan modul mana saja yang sudah terhubung mulus dan bagian mana yang menjadi jembatan ke pengujian Black Box dan White Box.
+	Hasil : Semua modul, entah itu nasabah / transaksi / atau pelaporan dapat dinyatakan mulus dan lolos untuk menjadi jembatan ke tahapan pengujian selanjutnya yaitu Black Box dan White Box.
+
+Tahap 2 ~ Prosedur Black Box Testing :
+	1. Susun Skenario & Kasus Uji (Test Case): Cakup fitur inti seperti Login/Verifikasi PIN, Registrasi/Kelola Profil, Setor Tunai, Tarik Tunai, Transfer Interbank, Lihat Saldo & Mutasi, dan Laporan/Pengawasan.
+	Hasil : Login akun mobile dan rekening sudah dapat dijalankan sesuai fungsionalitas, jika terdapat ada salah password / salah ketik, maka notifikasi akan langsung memberikan peringatan bahwa
+	username harus huruf kecil, username dan password tidak cocok akan ditampilkan dan tidak dapat login. Registrasi mulus dan lancar seperti yang sudah dijalankan di Integration Testing, untuk kelola profil sebenarnya belum
+	ada perencanaan untuk fitur ini, tapi jika ini disarankan untuk ditambahkan, maka kami akan menambahkannya. Sisanya seperti alur transaksi, lihat saldo dan Pelaporan pengawasan, program sudah sesuai dengan kami inginkan
+	2. Terapkan Variasi Input (Valid & Invalid): Uji input normal, batas bawah/atas nominal, saldo kurang, PIN salah, dan isian kosong.
+	Hasil : Pengujian input sudah dilakukan di Integration testing, sehingga output dan hasil yang ditampilkan sudah sesuai dengan apa yang kami inginkan. Setiap ada input invalid, maka program website dan mobile akan
+	menampilkan notifikasi berupa peringatan transaksi diambang batas wajar, saldo tidak mencukupi, PIN transaksi tidak cocok dan wajib ketikkan nominal. Program mencegah keberhasilan transaksi jika input invalid.
+	3. Eksekusi di Web dan Mobile: Jalankan kasus uji yang sama di Web dan Mobile. Bandingkan kesesuaian tampilan, pesan error, dan hasil akhir saldo/mutasi.
+	Hasil : Disini kami juga sudah menerapkan semua uji fitur di Website dan Mobile, output membuahkan hasil yang memuaskan. Semua tampilan saldo maupun data diri pengguna dapat ditampilkan dengan benar, pesan error
+	sangat responsif dan dapat memberikan kami arahan untuk perbaikan fitur secepatnya dan hasil tampilan saldo yang valid tanpa ada tampilan saldo ganda / pencatatan setengah matang.
+	4. Rekap Hasil: Hitung jumlah Pass dan Fail program, solusi penerapan dan bukti Testing :
+	Hasil : Total Fail program 3 : 1. Error dikarenakan terdapat import varible data yang belum lengkap di bagian autentikasi PIN kredensial.
+					2. Error dikarenakan cookie browser tidak dapat mengingat role login manager / administrator. 
+					3. Error dikarenakan perbedaan koneksi internet antara website local dengan mobile, mengakibatkan host unreachable. 
+		Total Pass program 3 : 1. Solusi : menambahkan import variable data yang belum lengkap di kode
+					2. Solusi : menambahkan API cookie resmi dari Next.JS supaya dapat membuat cookie secara otomatis
+					3. Solusi : mengetik ulang IP internet supaya selaras dengan server lokal komputer.
+
+Tahap 3 ~ Prosedur White Box Testing :
+	1. Pilih Modul/Fungsi Kritis: Pilih fungsi utama yang memproses data antar-lapisan, seperti fungsi pemrosesan transaksi (Setor/Tarik/Transfer) dan validasi akun/saldo.
+	Hasil : Fungsi utama: POST /api/transaksi pada route rekening.js (proses 2.0 transaksi SETOR, TARIK, TRANSFER dengan validasi sesi/role, PIN + lockout, cek rekening/saldo tersedia, mutasi atomik prisma.$transaction, pencatatan transaksi, notifikasi, dan email).   Fungsi pendukung kritis lintas-lapisan: POST pada route.js (registrasi nasabah + pembuatan rekening otomatis + flag setoran awal >= Rp20.000.000) dan submitTransaction() pada danaalir-app.tsx (klien mobile yang mengirim payload ke API transaksi).
+	2. Petakan Percabangan & Jalur Eksekusi (Basis Path): Identifikasi setiap kondisi if/else dan alur proses
+	Hasil : pada POST route rekening.js:
+		P1 (Autentikasi & Role): 
+		!session atau role bukan CUSTOMER/MANAGER -> 401/403.
+
+		P2 (Parsing JSON & Input Dasar): 
+		JSON invalid, noRekening kosong, jenis bukan SETOR/TARIK/TRANSFER, nominal bukan safe integer atau < 10000, atau TRANSFER tanpa tujuanTransfer / sama dengan rekening asal -> 400.
+
+		P3 (Validasi Rekening Asal & Kepemilikan): 
+		Rekening tidak ada / status !== 'AKTIF' -> 404; atau CUSTOMER bukan pemilik rekening -> 403.
+
+		P4 (Validasi PIN & Lockout): 
+		pinOwner tidak punya pinHash (403), pinLockedUntil > now (429), format PIN bukan 6 digit (400), atau PIN salah (pinFailedAttempts naik; >= 5 kunci 15 menit 429, selain itu 401). Jika benar, pinFailedAttempts direset ke 0.
+
+		P5 (Validasi Rekening Tujuan & Saldo Tersedia): 
+		Saat TRANSFER, tujuan tidak ada/AKTIF (400). Saat jenis !== 'SETOR', (saldo - saldoDitahan) < nominal (400).
+
+		P6 (Jalur Nominal >= Rp20.000.000 — Mencurigakan): 
+		status = 'PENDING_APPROVAL', mencurigakan = true; jika bukan SETOR, saldoDitahan bertambah nominal dan saldo belum berubah; notifikasi dikirim ke customer & manager; respons 202.
+
+		P7 (Jalur Normal < Rp20.000.000): 
+		status = 'SUKSES'; SETOR menambah saldo asal, TARIK mengurangi saldo asal, TRANSFER mengurangi saldo asal dan menambah saldo tujuan secara atomik; notifikasi & email dikirim; respons 201.
+
+	3. Susun Input untuk Tiap Jalur: Buat data uji khusus agar setiap cabang benar/salah (true/false) terlewati minimal satu kali.
+	Hasil : Jalur P1 (Unauthorized/Forbidden):
+		Token kosong (401) atau token role ADMIN (403).
+
+		Jalur P2 (Input Invalid):
+		{ noRekening: "ACC100001", jenis: "TRANSFER", nominal: 5000, tujuanTransfer: "ACC100001", pin: "123456" } (400).
+
+		Jalur P3 (Rekening Asal Diblokir/Bukan Milik Sendiri):
+		noRekening: "ACC999999" (404) atau rekening milik nasabah lain saat login CUSTOMER (403).
+
+		Jalur P4 (PIN Salah / Terkunci / Benar):
+		PIN "000000" saat PIN aktif "123456" (401, pinFailedAttempts +1; ke-5 jadi 429), lalu PIN valid "123456" (reset pinFailedAttempts = 0).
+
+		Jalur P5 (Saldo Tidak Cukup / Tujuan Tidak Aktif):
+		jenis: "TARIK", nominal: 50000000 pada saldo tersedia 100000 (400), atau jenis: "TRANSFER" ke rekening non-aktif (400).
+		
+		Jalur P6 (Nominal Mencurigakan >= Rp20.000.000):
+		jenis: "TRANSFER", nominal: 20000000 ke rekening aktif valid dengan PIN benar (202).
+
+		Jalur P7 (Transaksi Normal Sukses):
+		jenis: "SETOR"/"TARIK"/"TRANSFER", nominal: 50000 pada rekening aktif dengan saldo cukup & PIN benar (201).
+
+	4. Telusuri & Verifikasi Hasil Kode: Cek keluaran fungsi, nilai variabel/saldo, dan status penyimpanan data di setiap jalur untuk memastikan tidak ada cabang yang terlewat atau error yang tidak tertangani.
+	Hasil : Jalur P1–P5:
+		- Mengembalikan status HTTP 400, 401, 403, 404, 429 dengan pesan error JSON
+		- Tidak ada baris baru di tabel transaksi
+		- Mutasi saldo batal / rollback bila terjadi di dalam transaction
+		
+		Jalur P6 (nominal 20_000_000):
+		- Mengembalikan HTTP 202
+		- Record transaksi tersimpan dengan status PENDING_APPROVAL dan mencurigakan true (pada non-SETOR)
+		- saldoDitahan naik sebesar nominal, sementara saldo utama tidak berkurang
+		- Notifikasi CUSTOMER dan MANAGER dibuat
+
+		Jalur P7 (Normal):
+		- Mengembalikan HTTP 201
+		- Record transaksi tersimpan dengan status SUKSES
+		- Saldo rekening asal/tujuan ter-update atomik sesuai SETOR, TARIK, TRANSFER
+		- Notifikasi dan email terkirim
